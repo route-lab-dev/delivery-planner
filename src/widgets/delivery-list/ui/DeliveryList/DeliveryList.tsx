@@ -18,7 +18,7 @@ import {
     saveDeliveryPosition,
 } from "@/entities/delivery";
 import { useAppSelector } from "@/app/hooks";
-import { selectMissCallCounts } from "@/features/miss-call";
+import { selectMissCallsButton } from "@/features/miss-call";
 
 export function DeliveryList() {
     // Функцией, а не значением: закрепление срочных посчитается один раз, при первой отрисовке
@@ -28,7 +28,7 @@ export function DeliveryList() {
     const [toggleCard, setToggleCard] = useState<Delivery["uuid"] | null>(null); // переключаетель с длинного на кородкий каждого кард
     // Пока «сервер» не ответил — перетаскивать нельзя: иначе откат упавшего запроса сотрёт следующее перетаскивание
     const [isSaving, setIsSaving] = useState(false);
-    const counts = useAppSelector(selectMissCallCounts);
+    const missCallsButton = useAppSelector(selectMissCallsButton);
     const visibleDeliveries = hideCompleted
         ? deliveries.filter((del) => del.status === "active")
         : deliveries;
@@ -120,7 +120,7 @@ export function DeliveryList() {
                                     {toggleCard === delivery.uuid ? (
                                         <DeliveryCardFull
                                             delivery={delivery}
-                                            missCall={counts[delivery.uuid] ?? 0}
+                                            missCallsTags={missCallsButton[delivery.uuid] ?? []}
                                             actions={
                                                 <>
                                                     <DeliveryAction delivery={delivery} />
@@ -132,6 +132,7 @@ export function DeliveryList() {
                                         <DeliveryCardShort
                                             delivery={delivery}
                                             actions={<DeliveryAction delivery={delivery} />}
+                                            missCallsTags={missCallsButton[delivery.uuid] ?? []}
                                         />
                                     )}
                                 </div>
