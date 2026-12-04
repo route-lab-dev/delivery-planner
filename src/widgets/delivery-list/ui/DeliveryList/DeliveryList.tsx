@@ -132,7 +132,9 @@ export function DeliveryList() {
                                         <DeliveryCardShort
                                             delivery={delivery}
                                             actions={<DeliveryAction delivery={delivery} />}
-                                            missCallsTags={missCallsButton[delivery.uuid] ?? []}
+                                            missCallsTags={
+                                                missCallsButton[delivery.uuid]?.slice(0, 1) ?? [] // только один тэг
+                                            }
                                         />
                                     )}
                                 </div>
