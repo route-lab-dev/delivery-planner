@@ -21,3 +21,8 @@
     color: var(--color-tag-default);
     background: var(--color-tag-default-bg);
 }
+
+.blue {
+    color: var(--color-tag-missCall);
+    background: var(--color-tag-missCall-bg);
+}

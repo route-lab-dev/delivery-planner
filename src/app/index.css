@@ -9,6 +9,8 @@
     --color-overlay: rgb(15 23 42 / 40%);
     --color-tag-urgent: #d92d20;
     --color-tag-urgent-bg: #fde2e2;
+    --color-tag-missCall: #1e40af;
+    --color-tag-missCall-bg: #bfdbfe;
     --color-tag-default: #666;
     --color-tag-default-bg: #ececec;
     --shadow-surface: 0 2px 8px rgb(15 23 42 / 6%);

@@ -3,9 +3,30 @@ import type { PayloadAction } from "@reduxjs/toolkit";
 import type { MissCall } from "./types";
 import type { Delivery } from "@/entities/delivery";
 
-type MissCallState = { items: MissCall[] };
+// одна отметка за час до интервала, во время интервала и час после интервала
 
-const initialState: MissCallState = { items: [] };
+// предварительная запись от сервера
+// type Call = {
+//     id: number; // первичный ключ
+//     deliveryUuid: string; // внешний ключ от встречи, может быть несколько звонков
+//     courierId: string; // встреча к которой прикреплен курьер, не уверен в этом поле
+//     calledAt: string; // время звонка
+//     direction: "outgoing" | "incoming"; // исходящий или входящий
+//     outcome: "answered" | "no_answer"; // успешный или пропущенный
+// };
+
+// нужно определить запись кнопки недозвона
+
+// type ButtonCall = {
+//     deliveryUuid: string;
+//     courierId: "mok"; // откуда должен приходить id курьера?
+//     мы отправляем только два параметра
+//     calledAt: string; // сервере сам регистрирует время в формате ISO
+//     id: string; // тоже собирает сервер
+// }
+
+const initialState: MissCall[] = [];
+
 export const missCallSlice = createSlice({
     name: "missCall",
     initialState,
@@ -15,11 +36,12 @@ export const missCallSlice = createSlice({
                 payload: {
                     id: nanoid(),
                     deliveryUuid,
-                    calledAt: new Date().toISOString(),
+                    courierId: "mok",
+                    calledAt: new Date().toISOString(), // тоже на сервере
                 } satisfies MissCall,
             }),
             reducer: (state, action: PayloadAction<MissCall>) => {
-                state.items.push(action.payload);
+                state.push(action.payload);
             },
         },
     },
