@@ -1,16 +1,7 @@
 import styles from "./Tag.module.css";
 
-type Props = {
-    text?: string;
-    tone: "red" | "gray" | "blue";
-    time?: string;
-};
+type Props = { text: string; tone: "red" | "gray" | "blue" };
 
-export function Tag({ text, tone, time }: Props) {
-    return (
-        <span className={`${styles.tag} ${styles[tone]}`}>
-            {text && text}
-            {time && `Недозвон ${time}`}
-        </span>
-    );
+export function Tag({ text, tone }: Props) {
+    return <span className={`${styles.tag} ${styles[tone]}`}>{text}</span>;
 }

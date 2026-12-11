@@ -23,6 +23,6 @@
 }
 
 .blue {
-    color: var(--color-tag-missCall);
-    background: var(--color-tag-missCall-bg);
+    color: var(--color-tag-miss-call);
+    background: var(--color-tag-miss-call-bg);
 }

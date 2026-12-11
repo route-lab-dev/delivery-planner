@@ -5,17 +5,16 @@ import { titleSwitch } from "../../model/titleSwitch";
 import styles from "./DeliveryCardShort.module.css";
 import { DeliveryTags } from "../DeliveryTags/DeliveryTags";
 import type { ReactNode } from "react";
-import type { MissCallTags } from "@/features/miss-call/model/types";
 
-type Props = { delivery: Delivery; actions?: ReactNode; missCallsTags?: MissCallTags[] };
+type Props = { delivery: Delivery; actions?: ReactNode; hasMissCall?: boolean };
 
-export function DeliveryCardShort({ delivery, actions, missCallsTags }: Props) {
+export function DeliveryCardShort({ delivery, actions, hasMissCall }: Props) {
     const fullName = titleSwitch(delivery);
 
     return (
         <article className={styles.card}>
             <header className={styles.header}>
-                <DeliveryTags urgency={delivery.urgency} missCalls={missCallsTags} />
+                <DeliveryTags urgency={delivery.urgency} hasMissCall={hasMissCall} />
                 <DndIcon />
             </header>
 

@@ -77,15 +77,9 @@
 }
 
 .calls {
-    margin: 16px 0 0; /* + gap 12 = 28, как над временем и над кнопками */
+    margin: 16px 0 4px; /* + gap 12 = 28, как над временем и над кнопками */
     color: var(--color-title);
     font-size: 16px;
     font-weight: 600;
     line-height: 20px;
-}
-
-.missCall {
-    margin: 4px 0 0;
-    font-size: 14px;
-    line-height: 18px;
 }
