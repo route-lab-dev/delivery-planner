@@ -6,15 +6,15 @@ import styles from "./DeliveryCardShort.module.css";
 import { DeliveryTags } from "../DeliveryTags/DeliveryTags";
 import type { ReactNode } from "react";
 
-type Props = { delivery: Delivery; actions?: ReactNode };
+type Props = { delivery: Delivery; actions?: ReactNode; hasMissCall?: boolean };
 
-export function DeliveryCardShort({ delivery, actions }: Props) {
+export function DeliveryCardShort({ delivery, actions, hasMissCall }: Props) {
     const fullName = titleSwitch(delivery);
 
     return (
         <article className={styles.card}>
             <header className={styles.header}>
-                <DeliveryTags urgency={delivery.urgency} />
+                <DeliveryTags urgency={delivery.urgency} hasMissCall={hasMissCall} />
                 <DndIcon />
             </header>
 

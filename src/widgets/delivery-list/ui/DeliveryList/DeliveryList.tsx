@@ -18,7 +18,12 @@ import {
     saveDeliveryPosition,
 } from "@/entities/delivery";
 import { useAppSelector } from "@/app/hooks";
-import { selectMissCallCounts } from "@/features/miss-call";
+import {
+    selectMissCallsByDelivery,
+    selectMissCallUuid,
+    useGetMissCallsQuery,
+} from "@/features/miss-call";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 export function DeliveryList() {
     // Функцией, а не значением: закрепление срочных посчитается один раз, при первой отрисовке
@@ -26,9 +31,14 @@ export function DeliveryList() {
     const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null); // UniqueIdentifier = string | number
     const [hideCompleted, setHideCompleted] = useState(false);
     const [toggleCard, setToggleCard] = useState<Delivery["uuid"] | null>(null); // переключаетель с длинного на кородкий каждого кард
+    useGetMissCallsQuery(toggleCard ?? skipToken);
     // Пока «сервер» не ответил — перетаскивать нельзя: иначе откат упавшего запроса сотрёт следующее перетаскивание
     const [isSaving, setIsSaving] = useState(false);
-    const counts = useAppSelector(selectMissCallCounts);
+    const missCallsByDelivery = useAppSelector(selectMissCallsByDelivery);
+    const openCardMissCalls = useAppSelector((state) =>
+        toggleCard === null ? null : selectMissCallUuid(state, toggleCard),
+    );
+
     const visibleDeliveries = hideCompleted
         ? deliveries.filter((del) => del.status === "active")
         : deliveries;
@@ -120,7 +130,7 @@ export function DeliveryList() {
                                     {toggleCard === delivery.uuid ? (
                                         <DeliveryCardFull
                                             delivery={delivery}
-                                            missCall={counts[delivery.uuid] ?? 0}
+                                            missCalls={openCardMissCalls ?? []}
                                             actions={
                                                 <>
                                                     <DeliveryAction delivery={delivery} />
@@ -131,6 +141,7 @@ export function DeliveryList() {
                                     ) : (
                                         <DeliveryCardShort
                                             delivery={delivery}
+                                            hasMissCall={missCallsByDelivery.has(delivery.uuid)}
                                             actions={<DeliveryAction delivery={delivery} />}
                                         />
                                     )}
@@ -146,6 +157,7 @@ export function DeliveryList() {
                     {draggingDelivery && (
                         <DeliveryCardShort
                             delivery={draggingDelivery}
+                            hasMissCall={missCallsByDelivery.has(draggingDelivery.uuid)}
                             actions={<DeliveryAction delivery={draggingDelivery} />}
                         />
                     )}

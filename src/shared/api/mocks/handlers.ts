@@ -1,4 +1,7 @@
 import { delay, http, HttpResponse } from "msw";
+import type { Delivery } from "@/entities/delivery";
+import { meetings } from "@/entities/delivery";
+import type { MissCall } from "@/features/miss-call/model/types";
 
 // Типы сервера. Клиент описывает их у себя по тому же контракту — общего кода у них нет
 type DocumentStatus = "new" | "processing" | "queued" | "ready" | "deleted" | "error";
@@ -37,6 +40,30 @@ export const getStatusByTime = (
 
     return "ready";
 };
+
+const meetingTimeFormat = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Moscow",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+});
+
+function getMissCallPhase(now: Date, slotFrom: string, slotTo: string): MissCallPhase {
+    const time = meetingTimeFormat.format(now);
+
+    if (time < slotFrom) return "before";
+    if (time < slotTo) return "during";
+    return "after";
+}
+
+// Недозвон
+
+type MissCallBody = { deliveryUuid: Delivery["uuid"] };
+type MissCallPhase = "before" | "during" | "after"; // до/во/после
+type CallsByPhase = Partial<Record<MissCallPhase, MissCall>>; // у каждой фазы по одному недозвону
+
+// имитируем хранилище запросов
+const missCallsByDelivery = new Map<string, CallsByPhase>();
 
 export const handlers = [
     http.post<never, PrepareDocumentsBody>("/api/documents/prepare", async ({ request }) => {
@@ -108,8 +135,64 @@ export const handlers = [
 </body>
 </html>`);
     }),
-];
 
+    http.post<never, MissCallBody>("/api/miss-calls", async ({ request }) => {
+        await delay(800);
+
+        const body = await request.json().catch(() => null);
+        const deliveryUuid = body?.deliveryUuid;
+
+        if (typeof deliveryUuid !== "string" || deliveryUuid.trim() === "") {
+            return HttpResponse.json({ message: "Укажите UUID встречи" }, { status: 400 });
+        }
+
+        const delivery = meetings.find(({ uuid }) => uuid === deliveryUuid);
+        if (!delivery) {
+            return HttpResponse.json({ message: "Встреча не найдена" }, { status: 404 });
+        }
+
+        const now = new Date();
+        const phase = getMissCallPhase(now, delivery.slotFrom, delivery.slotTo);
+        const calls: CallsByPhase = missCallsByDelivery.get(deliveryUuid) ?? {};
+
+        // только один недозвон на одну фазу
+        if (calls[phase] !== undefined) {
+            return HttpResponse.json(
+                { message: "В этой фазе уже есть отметка о недозвоне" },
+                { status: 409 },
+            );
+        }
+
+        calls[phase] = {
+            id: crypto.randomUUID(),
+            deliveryUuid,
+            calledAt: now.toISOString(),
+        };
+
+        missCallsByDelivery.set(deliveryUuid, calls);
+        // ответ только код об успехе, получение только через гет
+        return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.get<{ deliveryUuid: string }>("/api/miss-calls/:deliveryUuid", ({ params }) => {
+        const { deliveryUuid } = params;
+
+        if (typeof deliveryUuid !== "string" || deliveryUuid.trim() === "") {
+            return HttpResponse.json({ message: "Укажите UUID встречи" }, { status: 400 }); // что за HttpResponse
+        }
+
+        const delivery = meetings.find(({ uuid }) => uuid === deliveryUuid);
+        if (!delivery) {
+            return HttpResponse.json({ message: "Встреча не найдена" }, { status: 404 });
+        }
+
+        const calls = missCallsByDelivery.get(deliveryUuid);
+        // по контракту отдаем массив недозвонов без фаз
+        const records = Object.values(calls ?? {});
+
+        return HttpResponse.json(records);
+    }),
+];
 // Текущий статус документа или undefined, если его не отдавали на подготовку
 function getCurrentStatus(id: string): DocumentStatus | undefined {
     const startedAt = preparedAt.get(id);
