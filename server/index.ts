@@ -1,0 +1,115 @@
+import express from "express";
+import pg, { DatabaseError } from "pg";
+
+type MissCallPhase = "before" | "during" | "after";
+
+type MeetingSlot = {
+    start: string;
+    end: string;
+};
+
+const app = express();
+const pool = new pg.Pool();
+
+app.use(express.json());
+
+const meetingTimeFormat = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Moscow",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+});
+
+function getMissCallPhase(now: Date, slotFrom: string, slotTo: string): MissCallPhase {
+    const time = meetingTimeFormat.format(now);
+
+    if (time < slotFrom) return "before";
+    if (time < slotTo) return "during";
+    return "after";
+}
+
+app.get("/health", (_request, response) => {
+    response.json({ status: "ok" });
+});
+
+// Пустой объект 400
+// Запрос без тела 400
+// Некорректный UUID 400
+// Несуществующая встреча 404
+// Первая отметка 201
+// Повторная отметка 409
+
+app.post("/api/miss-calls", async (req, res) => {
+    const deliveryUuid = req.body?.deliveryUuid;
+
+    if (typeof deliveryUuid !== "string" || deliveryUuid.trim() === "") {
+        return res.status(400).json({ message: "Укажите UUID встречи" });
+    }
+
+    try {
+        const slot = await pool.query<MeetingSlot>(
+            `SELECT TO_CHAR(slot_from, 'HH24:MI') AS "start",
+            TO_CHAR(slot_to, 'HH24:MI') AS "end" FROM meetings WHERE "id" = $1`,
+            [deliveryUuid],
+        );
+
+        if (slot.rows[0] === undefined) {
+            return res.status(404).json({ message: "Встреча не найдена" });
+        }
+
+        const { start, end } = slot.rows[0];
+
+        const now = new Date();
+        const phase = getMissCallPhase(now, start, end);
+
+        await pool.query(
+            "INSERT INTO miss_calls (delivery_uuid, called_at, phase) VALUES ($1, $2, $3)",
+            [deliveryUuid, now, phase],
+        );
+
+        res.status(201).end();
+    } catch (error) {
+        if (error instanceof DatabaseError) {
+            if (error.code === "22P02") {
+                return res.status(400).json({ message: "Формат uuid не корректен" });
+            }
+
+            if (error.constraint === "fk_miss_calls_meeting" && error.code === "23503") {
+                return res.status(404).json({ message: "Встреча не найдена" });
+            }
+
+            if (error.constraint === "unique_uuid_phase" && error.code === "23505") {
+                return res
+                    .status(409)
+                    .json({ message: "В этой фазе уже есть отметка о недозвоне" });
+            }
+        }
+        console.error(error);
+        res.status(500).json({ message: "Проблемы с сервером" });
+    }
+});
+
+app.get("/api/miss-calls/:deliveryUuid", async (request, response) => {
+    const { deliveryUuid } = request.params;
+
+    try {
+        const { rows } = await pool.query(
+            `SELECT id::text AS id,
+                    delivery_uuid AS "deliveryUuid",
+                    called_at AS "calledAt"
+             FROM miss_calls
+             WHERE delivery_uuid = $1
+             ORDER BY called_at, miss_calls.id`,
+            [deliveryUuid],
+        );
+
+        response.json(rows);
+    } catch (error) {
+        console.error(error);
+        response.status(500).json({ message: "Не удалось прочитать отметки" });
+    }
+});
+
+app.listen(3001, "127.0.0.1").on("listening", () => {
+    console.log("Express запущен на http://127.0.0.1:3001");
+});
