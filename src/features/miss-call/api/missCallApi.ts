@@ -26,8 +26,8 @@ export const missCallApi = rootService.injectEndpoints({
 
                 await dispatch(
                     missCallApi.endpoints.getMissCalls.initiate(deliveryUuid, {
-                        forceRefetch: true,
-                        subscribe: false,
+                        forceRefetch: true, // даже если в кеше есть данные, перезапрашиваем
+                        subscribe: false, // не подписываемся на обновления, чтобы не держать лишние подписки
                     }),
                 );
             },
