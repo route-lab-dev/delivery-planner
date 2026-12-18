@@ -89,6 +89,29 @@ app.post("/api/miss-calls", async (req, res) => {
     }
 });
 
+app.get("/api/miss-calls", async (_request, response) => {
+    try {
+        const { rows } = await pool.query(
+            `SELECT
+                id::text AS id,
+                delivery_uuid AS "deliveryUuid",
+                called_at AS "calledAt"
+            FROM miss_calls
+            ORDER BY called_at, delivery_uuid DESC, miss_calls.id`,
+        );
+
+        return response.status(200).json(rows);
+    } catch (error) {
+        if (error instanceof Error && "code" in error && error.code === "ECONNREFUSED") {
+            return response.status(503).json({
+                message: "Сервис временно недоступен: нет связи с базой данных",
+            });
+        }
+        console.error(error);
+        response.status(500).json({ message: "Не удалось прочитать отметки" });
+    }
+});
+
 app.get("/api/miss-calls/:deliveryUuid", async (request, response) => {
     const { deliveryUuid } = request.params;
 
