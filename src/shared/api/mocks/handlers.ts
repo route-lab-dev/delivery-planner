@@ -177,24 +177,12 @@ export const handlers = [
         return new HttpResponse(null, { status: 204 });
     }),
 
-    http.get<{ deliveryUuid: string }>("/api/miss-calls/:deliveryUuid", ({ params }) => {
+    http.get("/api/miss-calls", () => {
         if (useExpress) return passthrough();
 
-        const { deliveryUuid } = params;
-
-        if (typeof deliveryUuid !== "string" || deliveryUuid.trim() === "") {
-            return HttpResponse.json({ message: "Укажите UUID встречи" }, { status: 400 }); // что за HttpResponse
-        }
-
-        const delivery = meetings.find(({ uuid }) => uuid === deliveryUuid);
-        if (!delivery) {
-            return HttpResponse.json({ message: "Встреча не найдена" }, { status: 404 });
-        }
-
-        const calls = missCallsByDelivery.get(deliveryUuid);
-        // по контракту отдаем массив недозвонов без фаз
-        const records = Object.values(calls ?? {});
-
+        const records = Array.from(missCallsByDelivery.values()).flatMap((calls) =>
+            Object.values(calls),
+        );
         return HttpResponse.json(records);
     }),
 ];
