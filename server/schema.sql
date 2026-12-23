@@ -1,7 +1,17 @@
+CREATE TABLE clients (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  last_name TEXT,
+  first_name TEXT,
+  middle_name TEXT,
+  phone TEXT NOT NULL CHECK (phone ~ '^\+7[0-9]{10}$')
+);
+
 CREATE TABLE meetings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    client_uuid UUID,
     slot_from TIME NOT NULL,
-    slot_to TIME NOT NULL
+    slot_to TIME NOT NULL,
+    CONSTRAINT fk_meetings_client FOREIGN KEY (client_uuid) REFERENCES clients(id)
 );
 
 CREATE TABLE miss_calls (
