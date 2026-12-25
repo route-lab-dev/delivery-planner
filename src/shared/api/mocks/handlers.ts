@@ -67,6 +67,11 @@ type CallsByPhase = Partial<Record<MissCallPhase, MissCall>>; // у каждой
 const missCallsByDelivery = new Map<string, CallsByPhase>();
 
 export const handlers = [
+    http.get("/api/meetings", () => {
+        if (useExpress) return passthrough();
+        return HttpResponse.json(meetings);
+    }),
+
     http.post<never, PrepareDocumentsBody>("/api/documents/prepare", async ({ request }) => {
         const { ids } = await request.json();
         // Повторная подготовка — все id уже готовили раньше
