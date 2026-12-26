@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from "msw";
+import { delay, http, HttpResponse, passthrough } from "msw";
 import type { Delivery } from "@/entities/delivery";
 import { meetings } from "@/entities/delivery";
 import type { MissCall } from "@/features/miss-call/model/types";
@@ -57,6 +57,7 @@ function getMissCallPhase(now: Date, slotFrom: string, slotTo: string): MissCall
 }
 
 // Недозвон
+const useExpress = import.meta.env.VITE_MISS_CALLS_API === "express";
 
 type MissCallBody = { deliveryUuid: Delivery["uuid"] };
 type MissCallPhase = "before" | "during" | "after"; // до/во/после
@@ -137,6 +138,8 @@ export const handlers = [
     }),
 
     http.post<never, MissCallBody>("/api/miss-calls", async ({ request }) => {
+        if (useExpress) return passthrough();
+
         await delay(800);
 
         const body = await request.json().catch(() => null);
@@ -174,22 +177,12 @@ export const handlers = [
         return new HttpResponse(null, { status: 204 });
     }),
 
-    http.get<{ deliveryUuid: string }>("/api/miss-calls/:deliveryUuid", ({ params }) => {
-        const { deliveryUuid } = params;
+    http.get("/api/miss-calls", () => {
+        if (useExpress) return passthrough();
 
-        if (typeof deliveryUuid !== "string" || deliveryUuid.trim() === "") {
-            return HttpResponse.json({ message: "Укажите UUID встречи" }, { status: 400 }); // что за HttpResponse
-        }
-
-        const delivery = meetings.find(({ uuid }) => uuid === deliveryUuid);
-        if (!delivery) {
-            return HttpResponse.json({ message: "Встреча не найдена" }, { status: 404 });
-        }
-
-        const calls = missCallsByDelivery.get(deliveryUuid);
-        // по контракту отдаем массив недозвонов без фаз
-        const records = Object.values(calls ?? {});
-
+        const records = Array.from(missCallsByDelivery.values()).flatMap((calls) =>
+            Object.values(calls),
+        );
         return HttpResponse.json(records);
     }),
 ];

@@ -1,6 +1,6 @@
 import type { Delivery } from "@/entities/delivery";
 import { ActionButton } from "@/shared/ui";
-import { missCallApi, useMissCallButtonMutation } from "../api/missCallApi";
+import { useMissCallButtonMutation } from "../api/missCallApi";
 
 type Props = { deliveryUuid: Delivery["uuid"] };
 
@@ -8,9 +8,6 @@ export function DeliveryMissCall({ deliveryUuid }: Props) {
     const [callButtonMutation, { isLoading, error }] = useMissCallButtonMutation({
         fixedCacheKey: `missCall-${deliveryUuid}`,
     });
-
-    const { isFetching, isError: isReadError } =
-        missCallApi.endpoints.getMissCalls.useQueryState(deliveryUuid);
 
     function getErrorMessage(error: unknown): string {
         if (typeof error === "object" && error !== null && "data" in error) {
@@ -32,16 +29,11 @@ export function DeliveryMissCall({ deliveryUuid }: Props) {
 
     return (
         <>
-            <ActionButton
-                variant="outline"
-                disabled={isLoading || isFetching}
-                onClick={() => handleMissCall()}
-            >
+            <ActionButton variant="outline" disabled={isLoading} onClick={() => handleMissCall()}>
                 Недозвон
             </ActionButton>
 
             {error && <p>{getErrorMessage(error)}</p>}
-            {isReadError && <p>{"Не удалось загрузить отметки. Откройте карточку снова."}</p>}
         </>
     );
 }

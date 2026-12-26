@@ -12,11 +12,9 @@ export const missCallSlice = createSlice({
     reducers: {},
     extraReducers: (builder) => {
         builder.addMatcher(
-            missCallApi.endpoints.getMissCalls.matchFulfilled,
-            (state, { payload, meta }) => {
-                const uuid = meta.arg.originalArgs;
-                const oldCalls = state.items.filter((call) => call.deliveryUuid !== uuid);
-                state.items = [...oldCalls, ...payload];
+            missCallApi.endpoints.getAllMissCalls.matchFulfilled,
+            (state, { payload }) => {
+                state.items = [...payload];
             },
         );
     },

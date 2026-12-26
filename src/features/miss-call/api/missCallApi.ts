@@ -4,8 +4,9 @@ import { rootService } from "@/shared/api";
 
 export const missCallApi = rootService.injectEndpoints({
     endpoints: (builder) => ({
-        getMissCalls: builder.query<MissCall[], Delivery["uuid"]>({
-            query: (deliveryUuid) => `/miss-calls/${deliveryUuid}`,
+        getAllMissCalls: builder.query<MissCall[], void>({
+            query: () => "/miss-calls",
+            providesTags: ["MissCall"],
         }),
         missCallButton: builder.mutation<void, Delivery["uuid"]>({
             query: (deliveryUuid) => ({
@@ -13,26 +14,9 @@ export const missCallApi = rootService.injectEndpoints({
                 method: "POST",
                 body: { deliveryUuid },
             }),
-
-            async onQueryStarted(deliveryUuid, { dispatch, queryFulfilled }): Promise<void> {
-                try {
-                    await queryFulfilled;
-                } catch {
-                    return;
-                }
-
-                // Дожидаемся чтения, начатого до записи, чтобы запустить новый GET.
-                await dispatch(missCallApi.util.getRunningQueryThunk("getMissCalls", deliveryUuid));
-
-                await dispatch(
-                    missCallApi.endpoints.getMissCalls.initiate(deliveryUuid, {
-                        forceRefetch: true,
-                        subscribe: false,
-                    }),
-                );
-            },
+            invalidatesTags: (_result, error) => (error ? [] : ["MissCall"]),
         }),
     }),
 });
 
-export const { useGetMissCallsQuery, useMissCallButtonMutation } = missCallApi;
+export const { useGetAllMissCallsQuery, useMissCallButtonMutation } = missCallApi;
