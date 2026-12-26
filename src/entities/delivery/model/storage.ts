@@ -1,5 +1,4 @@
 import type { Delivery } from "./types";
-import { pinUrgentDeliveries } from "./order";
 
 const LATEST_RECEIVED_DELIVERIES_DATE = "latestReceivedDeliveriesDate";
 const SORTED_DELIVERIES_IDS_LIST_KEY = "sortedDeliveriesList";
@@ -31,21 +30,4 @@ export const setLocalUuids = (uuids: Array<Delivery["uuid"]>) => {
 export const getLatestReceivedDeliveriesDate = (): string | null => {
     const value = localStorage.getItem(LATEST_RECEIVED_DELIVERIES_DATE);
     return value && DATE_KEY_RE.test(value) ? value : null;
-};
-
-export const getStartDeliverys = (deliveries: Delivery[]) => {
-    const byUuid = new Map(deliveries.map((d) => [d.uuid, d]));
-    const sorted: Delivery[] = [];
-
-    // 1. сначала доставки в сохранённом порядке
-    for (const uuid of getLocalUuids()) {
-        const delivery = byUuid.get(uuid);
-        if (delivery) {
-            sorted.push(delivery);
-            byUuid.delete(uuid); // чтобы не попала второй раз в «новые»
-        }
-    }
-
-    // 2. затем новые, которых не было в сохранённом списке, в исходном порядке
-    return pinUrgentDeliveries([...sorted, ...byUuid.values()]);
 };

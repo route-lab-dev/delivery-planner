@@ -7,10 +7,11 @@ import { DeliveryAction } from "../DeliveryAction/DeliveryAction";
 import { CourierNote } from "@/features/courier-note";
 import { DndSortable, DndDragOverlay } from "@/shared/ui";
 import {
-    meetings,
+    useGetMeetingsQuery,
     type Delivery,
     DeliveryCardShort,
-    getStartDeliverys,
+    getLocalUuids,
+    orderDeliveries,
     setLocalUuids,
     DeliveryCardFull,
     mergeVisibleOrder,
@@ -21,11 +22,18 @@ import { useAppSelector } from "@/app/hooks";
 import { selectMissCallsByDelivery, useGetAllMissCallsQuery } from "@/features/miss-call";
 
 export function DeliveryList() {
-    // Функцией, а не значением: закрепление срочных посчитается один раз, при первой отрисовке
-    const [deliveries, setDeliveries] = useState<Delivery[]>(() => getStartDeliverys(meetings)); // ПОЛНЫЙ список
+    const {
+        data: meetings = [],
+        isLoading: isMeetingsLoading,
+        isFetching: isMeetingsFetching,
+        error: meetingsError,
+        refetch: refetchMeetings,
+    } = useGetMeetingsQuery();
+    const [orderedUuids, setOrderedUuids] = useState(getLocalUuids);
+    const deliveries = orderDeliveries(meetings, orderedUuids);
     const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null); // UniqueIdentifier = string | number
     const [hideCompleted, setHideCompleted] = useState(false);
-    const [toggleCard, setToggleCard] = useState<Delivery["uuid"] | null>(null); // переключаетель с длинного на кородкий каждого кард
+    const [toggleCard, setToggleCard] = useState<Delivery["uuid"] | null>(null); // переключаетель с длинного на корodкий каждого кард
     // Пока «сервер» не ответил — перетаскивать нельзя: иначе откат упавшего запроса сотрёт следующее перетаскивание
     const [isSaving, setIsSaving] = useState(false);
     const { isFetching, error, refetch } = useGetAllMissCallsQuery();
@@ -34,7 +42,7 @@ export function DeliveryList() {
         ? deliveries.filter((del) => del.status === "active")
         : deliveries;
 
-    const deliveriesUuids = visibleDeliveries.map(({ uuid }) => uuid); // items = ровно те, что нарисованы
+    const visibleUuids = visibleDeliveries.map(({ uuid }) => uuid); // items = ровно те, что нарисованы
     const draggingDelivery: Delivery | undefined = deliveries.find(({ uuid }) => uuid === activeId);
 
     const sensors = useSensors(
@@ -67,26 +75,24 @@ export function DeliveryList() {
         if (oldIndex === -1 || newIndex === -1) return; // не нашли карточку
         if (oldIndex === newIndex) return; // отпустили на то же место
 
-        const oldDeliveries = deliveries;
         const movedVisible = arrayMove(visibleDeliveries, oldIndex, newIndex); // новый порядок того, что на экране
         const pinnedVisible = pinUrgentDeliveries(movedVisible); // срочные наверх — ДО слияния, иначе сдвинутся скрытые
-        const res = mergeVisibleOrder(deliveries, pinnedVisible);
-        setDeliveries(res); // вписали в полный: скрытые на своих местах
-        const uuids = res.map((del) => del.uuid);
+        const uuids = mergeVisibleOrder(deliveries, pinnedVisible).map((del) => del.uuid);
+        setOrderedUuids(uuids);
 
         setIsSaving(true);
         try {
             await saveDeliveryPosition(uuids);
             setLocalUuids(uuids); // на устройство — только то, что принял сервер
         } catch (e) {
-            setDeliveries(oldDeliveries); // откат экрана: сервер порядок не принял
+            setOrderedUuids(orderedUuids); // откат экрана: сервер порядок не принял
             alert(`При отправке запроса произошла ошибка: ${e}`);
         } finally {
             setIsSaving(false); // и при успехе, и при ошибке
         }
     };
 
-    function getErrorMessage(error: unknown): string {
+    function getErrorMessage(error: unknown, fallback: string): string {
         if (typeof error === "object" && error !== null && "data" in error) {
             const { data } = error;
 
@@ -94,7 +100,7 @@ export function DeliveryList() {
                 if (typeof data.message === "string") return data.message;
             }
         }
-        return "Ошибка загрузки недозвонов";
+        return fallback;
     }
 
     return (
@@ -108,13 +114,26 @@ export function DeliveryList() {
                 Скрыть завершённые
             </label>
 
-            {visibleDeliveries.length === 0 && (
-                <p className={styles.emptyList}>Нет активных доставок</p>
+            {isMeetingsLoading && <p role="status">Загружаем встречи…</p>}
+
+            {meetingsError && (
+                <>
+                    <p role="alert">{getErrorMessage(meetingsError, "Ошибка загрузки встреч")}</p>
+                    <button disabled={isMeetingsFetching} onClick={() => refetchMeetings()}>
+                        Повторить загрузку встреч
+                    </button>
+                </>
+            )}
+
+            {!isMeetingsFetching && !meetingsError && visibleDeliveries.length === 0 && (
+                <p className={styles.emptyList}>
+                    {hideCompleted ? "Нет активных доставок" : "Нет доставок"}
+                </p>
             )}
 
             {error && (
                 <>
-                    <p>{getErrorMessage(error)}</p>
+                    <p>{getErrorMessage(error, "Ошибка загрузки недозвонов")}</p>
 
                     <button disabled={isFetching} onClick={() => refetch()}>
                         Повторить
@@ -128,7 +147,7 @@ export function DeliveryList() {
                 onDragEnd={onDragEnd}
                 onDragCancel={onDragCancel}
             >
-                <SortableContext items={deliveriesUuids} strategy={verticalListSortingStrategy}>
+                <SortableContext items={visibleUuids} strategy={verticalListSortingStrategy}>
                     <ul className={styles.list}>
                         {visibleDeliveries.map((delivery) => (
                             <DndSortable key={delivery.uuid} id={delivery.uuid} disabled={isSaving}>
@@ -181,7 +200,7 @@ export function DeliveryList() {
     );
 }
 
-// DeliveryList            ← СОСТОЯНИЕ: ПОЛНЫЙ список встреч + activeId + галочка; видимый список — вычисляется
+// DeliveryList            ← СОСТОЯНИЕ: порядок UUID + activeId + галочка; видимый список — вычисляется
 // └─ DndContext           ← onDragStart / onDragEnd / onDragCancel
 //    ├─ SortableContext   ← items = uuid ВИДИМЫХ, strategy = вертикальный список
 //    │  └─ ul

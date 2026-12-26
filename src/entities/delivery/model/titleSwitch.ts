@@ -1,10 +1,22 @@
 import type { Delivery } from "./types";
 
-// если есть ФИО, то возвращаем ФИО, иначе возвращаем телефон
 export const titleSwitch = (delivery: Delivery) => {
     if (delivery.lastName && delivery.firstName && delivery.middleName) {
         return `${delivery.lastName} ${delivery.firstName} ${delivery.middleName}`;
     }
 
-    return `+7(9**)***-${delivery.phone.slice(-4, -2)}-${delivery.phone.slice(-2)}`;
+    if (delivery.lastName && delivery.firstName) {
+        return `${delivery.lastName} ${delivery.firstName}`;
+    }
+
+    const name = delivery.lastName || delivery.firstName;
+    if (name) {
+        return name;
+    }
+
+    if (delivery.phone?.length === 12) {
+        return `+7(9**)***-${delivery.phone.slice(-4, -2)}-${delivery.phone.slice(-2)}`;
+    }
+
+    return "Клиент не указан";
 };

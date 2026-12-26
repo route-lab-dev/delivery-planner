@@ -8,6 +8,7 @@ export default defineConfig({
     server: {
         proxy: {
             "/api/miss-calls": "http://127.0.0.1:3001",
+            "/api/meetings": "http://127.0.0.1:3001",
         },
     },
     resolve: {

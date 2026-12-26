@@ -10,6 +10,23 @@ export const pinUrgentDeliveries = (deliveries: Delivery[]): Delivery[] => {
     return [...urgent, ...regular];
 };
 
+export const orderDeliveries = (deliveries: Delivery[], orderedUuids: string[]) => {
+    const byUuid = new Map(deliveries.map((d) => [d.uuid, d]));
+    const sorted: Delivery[] = [];
+
+    // 1. сначала доставки в сохранённом порядке
+    for (const uuid of orderedUuids) {
+        const delivery = byUuid.get(uuid);
+        if (delivery) {
+            sorted.push(delivery);
+            byUuid.delete(uuid); // чтобы не попала второй раз в «новые»
+        }
+    }
+
+    // 2. затем новые, которых не было в сохранённом списке, в исходном порядке
+    return pinUrgentDeliveries([...sorted, ...byUuid.values()]);
+};
+
 // Вписывает новый порядок видимых карточек в полный список:
 // скрытые остаются на своих местах, видимые места заполняются новым порядком по очереди
 export const mergeVisibleOrder = (deliveries: Delivery[], newVisible: Delivery[]): Delivery[] => {
