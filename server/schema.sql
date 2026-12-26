@@ -28,10 +28,25 @@ CREATE TABLE miss_calls (
     CONSTRAINT valid_miss_call_phase CHECK (phase IN ('before', 'during', 'after'))
 );
 
+CREATE TYPE document_status AS ENUM (
+    'error',
+    'new',
+    'processing',
+    'queued',
+    'ready',
+    'deleted'
+);
+
 CREATE TABLE documents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     delivery_uuid UUID NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
+    file_key TEXT,
+    status document_status NOT NULL DEFAULT 'new',
+    started_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    attempts SMALLINT NOT NULL DEFAULT 0,
+    last_error TEXT, -- может JSONB?
+    CONSTRAINT chk_documents_attempts CHECK (attempts >= 0 AND attempts <= 3),
     CONSTRAINT fk_documents_delivery FOREIGN KEY (delivery_uuid) REFERENCES meetings(id),
     CONSTRAINT unique_uuid_delivery UNIQUE (delivery_uuid)
 );
