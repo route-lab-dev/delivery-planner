@@ -32,6 +32,45 @@ app.get("/health", (_request, response) => {
     response.json({ status: "ok" });
 });
 
+app.get("/api/meetings", async (_request, response) => {
+    try {
+        const { rows } = await pool.query(
+            `SELECT
+                m.id::text AS uuid,
+                m.address,
+                m.metro,
+                c.phone,
+                c.last_name AS "lastName",
+                c.first_name AS "firstName",
+                c.middle_name AS "middleName",
+                TO_CHAR(slot_from, 'HH24:MI') AS "slotFrom",
+                TO_CHAR(slot_to, 'HH24:MI') AS "slotTo",
+                m.urgency,
+                m.status,
+                d.id AS "documentId"
+            FROM meetings AS m
+            LEFT JOIN documents AS d ON m.id = d.delivery_uuid
+            LEFT JOIN clients AS c ON m.client_uuid = c.id
+            ORDER BY slot_from, slot_to, m.id`,
+        );
+
+        // некоторые поля могут быть null, на fronte не все поля обязательные
+        const meetings = rows.map((row) =>
+            Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)),
+        );
+
+        return response.status(200).json(meetings);
+    } catch (error) {
+        if (error instanceof Error && "code" in error && error.code === "ECONNREFUSED") {
+            return response.status(503).json({
+                message: "Сервис временно недоступен: нет связи с базой данных",
+            });
+        }
+        console.error(error);
+        response.status(500).json({ message: "Не удалось прочитать данные" });
+    }
+});
+
 // Пустой объект 400
 // Запрос без тела 400
 // Некорректный UUID 400
