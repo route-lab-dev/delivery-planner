@@ -28,7 +28,7 @@ npm run dev
 Для локальной разработки очереди нужен Docker с Compose. Запустите Redis из корня проекта и проверьте, что он отвечает:
 
 ```sh
-docker compose up -d
+docker compose up -d redis
 docker compose exec redis redis-cli ping
 ```
 
@@ -111,3 +111,21 @@ localStorage.removeItem("failRestart");
 | `npm run preview`      | Открыть локальную сборку без MSW              |
 
 На каждом PR и при обновлении `main` запускаются проверки форматирования, линтер и сборка. Работа с задачами и правила ревью описаны в [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Локальное хранилище документов
+
+Используйте Node.js 24 и Docker Compose. В корне проекта скопируйте `s3.json.example` в
+`s3.json.local`, введите отдельные локальные значения `accessKey` и `secretKey`.
+Добавьте параметры из `server/.env.example` в `server/.env.local`, сохранив настройки
+PostgreSQL. Укажите те же ключи. Файлы `*.local` и каталог данных `seaweedfs_data` исключены из Git.
+
+```sh
+docker compose up -d
+docker compose ps -a
+npm ci --prefix server
+npm test --prefix server
+```
+
+Дождитесь `healthy` у SeaweedFS и кода выхода 0 у `s3-init`, который создаёт и проверяет
+бакет `delivery-documents`. S3 доступен на `127.0.0.1:8333`. Модульные тесты подменяют
+вызов SDK и работают без Docker и локальных ключей.

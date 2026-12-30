@@ -1,3 +1,4 @@
 package-lock.json
 # Генерирует msw (npx msw init), править вручную нельзя
 public/mockServiceWorker.js
+/seaweedfs_data/
