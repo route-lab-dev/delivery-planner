@@ -1,0 +1,18 @@
+{
+    "identities": [
+        {
+            "name": "delivery-planner",
+            "credentials": [
+                {
+                    "accessKey": "",
+                    "secretKey": ""
+                }
+            ],
+            "actions": [
+                "Read:delivery-documents",
+                "Write:delivery-documents",
+                "List:delivery-documents"
+            ]
+        }
+    ]
+}
