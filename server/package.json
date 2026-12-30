@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch --env-file=.env.local index.ts",
     "sync:meetings": "node --env-file=.env.local syncMeetings.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test *.test.ts"
   },
   "keywords": [],
   "author": "",
